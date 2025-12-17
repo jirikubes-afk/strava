@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Jídelníček</title>
+
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 16px;
+    background: #fff;
+    color: #000;
+  }
+
+  h1 {
+    font-size: 20px;
+    margin-bottom: 12px;
+  }
+
+  .date-picker {
+    margin-bottom: 16px;
+  }
+
+  .meal {
+    border-bottom: 1px solid #ddd;
+    padding: 10px 0;
+  }
+
+  .variant {
+    font-weight: bold;
+    margin-bottom: 4px;
+  }
+
+  .desc {
+    margin-bottom: 4px;
+  }
+
+  .allergens {
+    font-size: 13px;
+    color: #555;
+  }
+
+  .fit {
+    background: #f1f8f4;
+    padding: 6px;
+    border-left: 4px solid #3a7f5d;
+  }
+
+  .error {
+    color: #b00020;
+    margin-top: 16px;
+  }
+</style>
+</head>
+
+<body>
+
+<h1>Jídelníček</h1>
+
+<div class="date-picker">
+  <label for="menuDate">Vyberte datum:</label>
+  <input type="date" id="menuDate">
+</div>
+
+<div id="menu"></div>
+
+<script>
+const API_URL =
+  "https://strava.hamzova-lecebna.cz/isp/api/catering/menu/full/1";
+
+const ALLERGENS = {
+  1: "Lepek",
+  2: "Korýši",
+  3: "Vejce",
+  4: "Ryby",
+  5: "Arašídy",
+  6: "Sója",
+  7: "Mléko",
+  8: "Skořápkové plody",
+  9: "Celer",
+  10: "Hořčice",
+  11: "Sezam",
+  12: "Oxid siřičitý",
+  13: "Vlčí bob",
+  14: "Měkkýši"
+};
+
+function formatDate(date) {
+  return date.replaceAll("-", "");
+}
+
+function renderMenu(items) {
+  const container = document.getElementById("menu");
+  container.innerHTML = "";
+
+  if (!items || !items.length) {
+    container.innerHTML =
+      "<p>Jídelníček není pro vybrané datum k dispozici.</p>";
+    return;
+  }
+
+  items.forEach(item => {
+    const allergens = (item.allergens || [])
+      .map(a => ALLERGENS[a] || a)
+      .join(", ");
+
+    const isFit = item.variant && item.variant.includes("FIT");
+
+    const div = document.createElement("div");
+    div.className = "meal" + (isFit ? " fit" : "");
+
+    div.innerHTML = `
+      <div class="variant">${item.variant || ""}</div>
+      <div class="desc">${item.description || ""}</div>
+      <div class="allergens">Alergeny: ${allergens || "neuvedeny"}</div>
+    `;
+
+    container.appendChild(div);
+  });
+}
+
+async function loadMenu(date) {
+  const d = formatDate(date);
+  const url = `${API_URL}?beg=${d}&end=${d}`;
+
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Chyba načtení dat");
+
+    const data = await response.json();
+    renderMenu(data);
+
+  } catch (e) {
+    document.getElementById("menu").innerHTML =
+      "<p class='error'>Jídelníček se nepodařilo načíst.</p>";
+  }
+}
+
+// výchozí datum = dnes
+const today = new Date().toISOString().slice(0, 10);
+const menuDate = document.getElementById("menuDate");
+menuDate.value = today;
+loadMenu(today);
+
+menuDate.addEventListener("change", e => {
+  loadMenu(e.target.value);
+});
+</script>
+
+</body>
+</html>
